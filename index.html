@@ -224,5 +224,54 @@
       }
     });
 </script>
+  <script>
+  const campoEmail = document.getElementById("email");
+  const campoSenha = document.getElementById("senha");
+  const mensagem = document.getElementById("mensagem-conta");
+
+  document.getElementById("cadastrar").addEventListener("click", async () => {
+    const email = campoEmail.value.trim();
+    const senha = campoSenha.value;
+
+    if (!email || !senha) {
+      mensagem.textContent = "Preencha seu e-mail e sua senha.";
+      return;
+    }
+
+    if (senha.length < 8) {
+      mensagem.textContent = "A senha precisa ter pelo menos 8 caracteres.";
+      return;
+    }
+
+    const { data, error } = await senandesDB.auth.signUp({
+      email: email,
+      password: senha
+    });
+
+    if (error) {
+      mensagem.textContent = "Erro no cadastro: " + error.message;
+      return;
+    }
+
+    mensagem.textContent = "Cadastro iniciado! Confira seu e-mail para confirmar sua conta.";
+  });
+
+  document.getElementById("entrar").addEventListener("click", async () => {
+    const email = campoEmail.value.trim();
+    const senha = campoSenha.value;
+
+    const { data, error } = await senandesDB.auth.signInWithPassword({
+      email: email,
+      password: senha
+    });
+
+    if (error) {
+      mensagem.textContent = "Erro ao entrar: " + error.message;
+      return;
+    }
+
+    mensagem.textContent = "Você entrou no SENANDES! 💜";
+  });
+</script>
 </body>
 </html>
