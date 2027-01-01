@@ -378,11 +378,16 @@
     mensagemPerfil.textContent = "";
   });
 
-  senandesDB.auth.onAuthStateChange((event, session) => {
-    if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
-      carregarPerfil();
-    }
-  });
+  senandesDB.auth.getSession().then(({ data, error }) => {
+  if (error) {
+    console.error("Erro ao verificar sessão:", error);
+    return;
+  }
+
+  if (data.session) {
+    carregarPerfil();
+  }
+});
 </script>
 </body>
 </html>
