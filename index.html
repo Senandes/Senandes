@@ -260,37 +260,44 @@ senandesDB
   const avatarUrl = document.getElementById("avatar-url");
   const biografia = document.getElementById("biografia");
   const mensagemPerfil = document.getElementById("mensagem-perfil");
+async function carregarPerfil() {
+  const { data: { user }, error: erroUsuario } =
+    await senandesDB.auth.getUser();
 
-  async function carregarPerfil() {
-    const { data: { user }, error: erroUsuario } =
-      await senandesDB.auth.getUser();
-
-    if (erroUsuario || !user) {
-      areaPerfil.style.display = "none";
-      areaConta.style.display = "block";
-      return;
-    }
-
-    const { data, error } = await senandesDB
-      .from("perfis")
-      .select("nome_exibicao, avatar_url, biografia")
-      .eq("id", user.id)
-      .single();
-
-    if (error) {
-      mensagemPerfil.textContent =
-        "Erro ao carregar perfil: " + error.message;
-      return;
-    }
-
-    nomeExibicao.value = data.nome_exibicao || "";
-    avatarUrl.value = data.avatar_url || "";
-    biografia.value = data.biografia || "";
-
-    areaConta.style.display = "none";
-    areaPerfil.style.display = "block";
+  if (erroUsuario || !user) {
+    areaPerfil.style.display = "none";
+    areaConta.style.display = "block";
+    return;
   }
 
+  const { data, error } = await senandesDB
+    .from("perfis")
+    .select("nome_exibicao, avatar_url, biografia")
+    .eq("id", user.id)
+    .single();
+
+  if (error) {
+    mensagemPerfil.textContent =
+      "Erro ao carregar perfil: " + error.message;
+    return;
+  }
+
+  const fotoPerfil = document.getElementById("foto-perfil");
+
+  if (data.avatar_url) {
+    fotoPerfil.src = data.avatar_url;
+    fotoPerfil.style.display = "block";
+  } else {
+    fotoPerfil.style.display = "none";
+  }
+
+  nomeExibicao.value = data.nome_exibicao || "";
+  avatarUrl.value = data.avatar_url || "";
+  biografia.value = data.biografia || "";
+
+  areaConta.style.display = "none";
+  areaPerfil.style.display = "block";
+}
   document.getElementById("cadastrar").addEventListener("click", async () => {
     const email = campoEmail.value.trim();
     const senha = campoSenha.value;
@@ -343,29 +350,41 @@ senandesDB
   });
 
   document.getElementById("salvar-perfil").addEventListener("click", async () => {
-    const { data: { user } } = await senandesDB.auth.getUser();
+  const { data: { user }, error: erroUsuario } =
+    await senandesDB.auth.getUser();
 
-    if (!user) {
-      mensagemPerfil.textContent = "Entre na sua conta primeiro.";
-      return;
-    }
+  if (erroUsuario || !user) {
+    mensagemPerfil.textContent = "Entre na sua conta primeiro.";
+    return;
+  }
 
-    const { error } = await senandesDB
-      .from("perfis")
-      .update({
-        nome_exibicao: nomeExibicao.value.trim(),
-        avatar_url: avatarUrl.value.trim() || null,
-        biografia: biografia.value.trim()
-      })
-      .eq("id", user.id);
+  const { error } = await senandesDB
+    .from("perfis")
+    .update({
+      nome_exibicao: nomeExibicao.value.trim(),
+      avatar_url: avatarUrl.value.trim() || null,
+      biografia: biografia.value.trim()
+    })
+    .eq("id", user.id);
 
-    if (error) {
-      mensagemPerfil.textContent = "Erro ao salvar: " + error.message;
-      return;
-    }
+  if (error) {
+    mensagemPerfil.textContent = "Erro ao salvar: " + error.message;
+    return;
+  }
 
-    mensagemPerfil.textContent = "Perfil salvo com sucesso! 💜";
-  });
+  const fotoPerfil = document.getElementById("foto-perfil");
+  const novoLink = avatarUrl.value.trim();
+
+  if (novoLink) {
+    fotoPerfil.src = novoLink;
+    fotoPerfil.style.display = "block";
+  } else {
+    fotoPerfil.removeAttribute("src");
+    fotoPerfil.style.display = "none";
+  }
+
+  mensagemPerfil.textContent = "Perfil salvo com sucesso! 💜";
+});
 
   document.getElementById("sair-conta").addEventListener("click", async () => {
     const { error } = await senandesDB.auth.signOut();
