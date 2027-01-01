@@ -26,6 +26,17 @@
   );
 
   console.log("SENANDES conectado ao Supabase!");
+    senandesDB
+  .from("series_filmes")
+  .select("id")
+  .limit(1)
+  .then(({ data, error }) => {
+    if (error) {
+      console.error("Erro ao consultar Supabase:", error);
+    } else {
+      console.log("SENANDES: conexão com o banco confirmada!", data);
+    }
+  });
 </script>
 
     body {
