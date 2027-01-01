@@ -12,33 +12,6 @@
       padding: 0;
       box-sizing: border-box;
     }
-
-<!-- Conexão do SENANDES com Supabase -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-  const SUPABASE_URL = "https://aklqxkzdowgjiiphhqwv.supabase.co";
-
-  const SUPABASE_KEY = "sb_publishable_InmsYMax_cflQb50TffmBw_38mdkdCn";
-
-  const senandesDB = supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-  );
-
-  console.log("SENANDES conectado ao Supabase!");
-    senandesDB
-  .from("series_filmes")
-  .select("id")
-  .limit(1)
-  .then(({ data, error }) => {
-    if (error) {
-      console.error("Erro ao consultar Supabase:", error);
-    } else {
-      console.log("SENANDES: conexão com o banco confirmada!", data);
-    }
-  });
-</script>
-
     body {
       background: #080811;
       color: #ffffff;
@@ -220,5 +193,30 @@
   <footer>
     SENANDES © 2027 — THE WORLD OF GIRLS' LOVE
   </footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = "https://aklqxkzdowgjiiphhqwv.supabase.co";
+
+  const SUPABASE_KEY = "sb_publishable_InmsYMax_cflQb50TffmBw_38mdkdCn";
+
+  const senandesDB = supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  console.log("SENANDES conectado ao Supabase!");
+
+  senandesDB
+    .from("series_filmes")
+    .select("id")
+    .limit(1)
+    .then(({ data, error }) => {
+      if (error) {
+        console.error("Erro ao consultar Supabase:", error);
+      } else {
+        console.log("SENANDES: conexão com o banco confirmada!", data);
+      }
+    });
+</script>
 </body>
 </html>
