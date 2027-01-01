@@ -194,6 +194,25 @@
 
   <p id="mensagem-conta"></p>
 </section>
+    <section id="meu-perfil" style="display:none; margin-top:45px">
+  <h2>Meu Perfil 💜</h2>
+
+  <p>Bem-vinda ao seu espaço no SENANDES!</p>
+
+  <input id="nome-exibicao" type="text"
+    placeholder="Seu nome de exibição">
+
+  <input id="avatar-url" type="url"
+    placeholder="Link da sua foto de perfil">
+
+  <textarea id="biografia"
+    placeholder="Conte um pouquinho sobre você"></textarea>
+
+  <button id="salvar-perfil">Salvar perfil</button>
+
+  <p id="mensagem-perfil"></p>
+  <button id="sair-conta">Sair da conta</button>
+</section>
   </main>
 
   <footer>
@@ -225,9 +244,49 @@
     });
 </script>
   <script>
+  
+<script>
   const campoEmail = document.getElementById("email");
   const campoSenha = document.getElementById("senha");
   const mensagem = document.getElementById("mensagem-conta");
+
+  const areaConta = document.getElementById("conta");
+  const areaPerfil = document.getElementById("meu-perfil");
+
+  const nomeExibicao = document.getElementById("nome-exibicao");
+  const avatarUrl = document.getElementById("avatar-url");
+  const biografia = document.getElementById("biografia");
+  const mensagemPerfil = document.getElementById("mensagem-perfil");
+
+  async function carregarPerfil() {
+    const { data: { user }, error: erroUsuario } =
+      await senandesDB.auth.getUser();
+
+    if (erroUsuario || !user) {
+      areaPerfil.style.display = "none";
+      areaConta.style.display = "block";
+      return;
+    }
+
+    const { data, error } = await senandesDB
+      .from("perfis")
+      .select("nome_exibicao, avatar_url, biografia")
+      .eq("id", user.id)
+      .single();
+
+    if (error) {
+      mensagemPerfil.textContent =
+        "Erro ao carregar perfil: " + error.message;
+      return;
+    }
+
+    nomeExibicao.value = data.nome_exibicao || "";
+    avatarUrl.value = data.avatar_url || "";
+    biografia.value = data.biografia || "";
+
+    areaConta.style.display = "none";
+    areaPerfil.style.display = "block";
+  }
 
   document.getElementById("cadastrar").addEventListener("click", async () => {
     const email = campoEmail.value.trim();
@@ -243,8 +302,8 @@
       return;
     }
 
-    const { data, error } = await senandesDB.auth.signUp({
-      email: email,
+    const { error } = await senandesDB.auth.signUp({
+      email,
       password: senha
     });
 
@@ -253,15 +312,21 @@
       return;
     }
 
-    mensagem.textContent = "Cadastro iniciado! Confira seu e-mail para confirmar sua conta.";
+    mensagem.textContent =
+      "Cadastro iniciado! Confira seu e-mail para confirmar sua conta.";
   });
 
   document.getElementById("entrar").addEventListener("click", async () => {
     const email = campoEmail.value.trim();
     const senha = campoSenha.value;
 
-    const { data, error } = await senandesDB.auth.signInWithPassword({
-      email: email,
+    if (!email || !senha) {
+      mensagem.textContent = "Preencha seu e-mail e sua senha.";
+      return;
+    }
+
+    const { error } = await senandesDB.auth.signInWithPassword({
+      email,
       password: senha
     });
 
@@ -271,6 +336,52 @@
     }
 
     mensagem.textContent = "Você entrou no SENANDES! 💜";
+    await carregarPerfil();
+  });
+
+  document.getElementById("salvar-perfil").addEventListener("click", async () => {
+    const { data: { user } } = await senandesDB.auth.getUser();
+
+    if (!user) {
+      mensagemPerfil.textContent = "Entre na sua conta primeiro.";
+      return;
+    }
+
+    const { error } = await senandesDB
+      .from("perfis")
+      .update({
+        nome_exibicao: nomeExibicao.value.trim(),
+        avatar_url: avatarUrl.value.trim() || null,
+        biografia: biografia.value.trim()
+      })
+      .eq("id", user.id);
+
+    if (error) {
+      mensagemPerfil.textContent = "Erro ao salvar: " + error.message;
+      return;
+    }
+
+    mensagemPerfil.textContent = "Perfil salvo com sucesso! 💜";
+  });
+
+  document.getElementById("sair-conta").addEventListener("click", async () => {
+    const { error } = await senandesDB.auth.signOut();
+
+    if (error) {
+      mensagemPerfil.textContent = "Erro ao sair: " + error.message;
+      return;
+    }
+
+    areaPerfil.style.display = "none";
+    areaConta.style.display = "block";
+    mensagem.textContent = "Você saiu da sua conta.";
+    mensagemPerfil.textContent = "";
+  });
+
+  senandesDB.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
+      carregarPerfil();
+    }
   });
 </script>
 </body>
