@@ -229,6 +229,11 @@
   <p>Carregando filmes...</p>
 </div>
 </section>
+    <section id="detalhes-producao" style="display:none; margin-top:40px;">
+  <button id="voltar-catalogo">← Voltar ao catálogo</button>
+
+  <div id="conteudo-detalhes"></div>
+</section>
 
     <section id="categorias" style="margin-top:45px">
       <h2>Categorias</h2>
@@ -340,7 +345,23 @@ async function carregarCatalogo() {
     const botao = document.createElement("button");
 botao.textContent = "Ver detalhes";
 botao.addEventListener("click", () => {
-  alert("Em breve: página completa de " + producao.titulo);
+  const detalhes = document.getElementById("detalhes-producao");
+  const conteudo = document.getElementById("conteudo-detalhes");
+
+  conteudo.innerHTML = `
+    <h2>${producao.titulo}</h2>
+    <img src="${producao.poster_url || ""}" alt="Cartaz de ${producao.titulo}" style="width:220px; border-radius:12px;">
+    <p>${producao.sinopse || "Sinopse em breve."}</p>
+    <p>Tipo: ${producao.tipo}</p>
+    <p>Status: ${producao.status || "Não informado"}</p>
+    <p>Data de lançamento: ${producao.data_lancamento || "Não informada"}</p>
+    <p>Episódios: ${producao.total_episodios || "Não informado"}</p>
+    <p>Temporadas: ${producao.total_temporadas || "Não informado"}</p>
+  `;
+
+  detalhes.style.display = "block";
+  document.getElementById("catalogo").style.display = "none";
+  detalhes.scrollIntoView({ behavior: "smooth" });
 });
 card.appendChild(botao);
 
@@ -367,6 +388,11 @@ card.appendChild(botao);
 }
 
 carregarCatalogo();
+  document.getElementById("voltar-catalogo").addEventListener("click", () => {
+  document.getElementById("detalhes-producao").style.display = "none";
+  document.getElementById("catalogo").style.display = "block";
+  document.getElementById("catalogo").scrollIntoView({ behavior: "smooth" });
+});
 
 
 </script>
