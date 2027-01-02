@@ -356,7 +356,9 @@ async function carregarCatalogo() {
       .eq("producao_id", producao.id);
 
     let elencoHTML = "<h3>Elenco</h3>";
-
+if (elencoError) {
+  elencoHTML += "<p>Erro ao buscar elenco: " + elencoError.message + "</p>";
+}
     if (!elencoError && elencoData && elencoData.length > 0) {
       const idsAtrizes = elencoData.map(item => item.atriz_id);
 
