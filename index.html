@@ -283,10 +283,6 @@
   <button id="voltar-detalhes-atriz">← Voltar</button>
   <div id="conteudo-detalhes-atriz"></div>
 </section>
-
-  <div id="conteudo-detalhes"></div>
-</section>
-
     <section id="categorias" style="margin-top:45px">
       <h2>Categorias</h2>
       <div class="empty">
@@ -380,7 +376,7 @@ async function abrirPaginaAtriz(atrizId) {
 
   conteudo.innerHTML = `
     <h2>${atriz.nome}</h2>
-    ${atriz.foto_url ? `<img src="${atriz.foto_url}" alt="${atriz.nome}" style="width:180px; border-radius:15px;">` : ""}
+    ${atriz.foto_url ? `<img src="${atriz.foto_url}" alt="${atriz.nome}">` : ""}
     <p>${atriz.biografia || "Biografia em breve."}</p>
     <h3>Filmografia</h3>
     <div id="filmografia-atriz"></div>
@@ -391,16 +387,77 @@ async function abrirPaginaAtriz(atrizId) {
   if (elenco && elenco.length > 0) {
     const ids = elenco.map(item => item.producao_id);
 
-    const { data: producoes } = await senandesDB
+    const { data: producoes, error: erroProducoes } = await senandesDB
       .from("series_filmes")
       .select("id, titulo, poster_url, tipo, publicado")
       .in("id", ids)
       .eq("publicado", true);
 
-    if (producoes && producoes.length > 0) {
-  filmografia.className = "lista-producoes";
+    if (erroProducoes) {
+      filmografia.textContent = "Erro ao carregar filmografia.";
+    } else if (producoes && producoes.length > 0) {
+      filmografia.className = "lista-producoes";
 
-  producoes.forEach(producao => {
+      producoes.forEach(producao => {
+        const card = document.createElement("div");
+        card.className = "card-producao";
+
+        if (producao.poster_url) {
+          const imagem = document.createElement("img");
+          imagem.src = producao.poster_url;
+          imagem.alt = "Cartaz de " + producao.titulo;
+          card.appendChild(imagem);
+        }
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = producao.titulo;
+        card.appendChild(titulo);
+
+        const tipo = document.createElement("p");
+        tipo.textContent = producao.tipo === "serie" ? "Série GL" : "Filme GL";
+        card.appendChild(tipo);
+
+        filmografia.appendChild(card);
+      });
+    } else {
+      filmografia.textContent = "Nenhuma produção publicada ainda.";
+    }
+  } else {
+    filmografia.textContent = "Filmografia em breve.";
+  }
+
+  document.getElementById("catalogo").style.display = "none";
+  document.getElementById("detalhes-producao").style.display = "none";
+  document.getElementById("detalhes-atriz").style.display = "block";
+
+  document.getElementById("detalhes-atriz").scrollIntoView({
+    behavior: "smooth"
+  });
+}
+async function carregarCatalogo() {
+  const listaSeries = document.getElementById("lista-series");
+  const listaFilmes = document.getElementById("lista-filmes");
+
+  const { data: producoes, error } = await senandesDB
+    .from("series_filmes")
+    .select("*")
+    .eq("publicado", true)
+    .order("titulo");
+
+  if (error) {
+    listaSeries.textContent = "Erro ao carregar séries.";
+    listaFilmes.textContent = "Erro ao carregar filmes.";
+    console.error(error);
+    return;
+  }
+
+  listaSeries.innerHTML = "";
+  listaFilmes.innerHTML = "";
+
+  const series = producoes.filter(item => item.tipo === "serie");
+  const filmes = producoes.filter(item => item.tipo === "filme");
+
+  function criarCard(producao) {
     const card = document.createElement("div");
     card.className = "card-producao";
 
@@ -415,135 +472,97 @@ async function abrirPaginaAtriz(atrizId) {
     titulo.textContent = producao.titulo;
     card.appendChild(titulo);
 
-    const tipo = document.createElement("p");
-    tipo.textContent = producao.tipo === "serie" ? "Série GL" : "Filme GL";
-    card.appendChild(tipo);
+    const botao = document.createElement("button");
+    botao.textContent = "Ver detalhes";
+    botao.addEventListener("click", () => abrirDetalhesProducao(producao.id));
+    card.appendChild(botao);
 
-    filmografia.appendChild(card);
-  });
-
-} else {
-  filmografia.textContent = "Nenhuma produção publicada ainda.";
-}
-
-  document.getElementById("catalogo").style.display = "none";
-  document.getElementById("detalhes-producao").style.display = "none";
-  document.getElementById("detalhes-atriz").style.display = "block";
-
-  document.getElementById("detalhes-atriz").scrollIntoView({
-    behavior: "smooth"
-  });
-}
-async function carregarCatalogo() {
-  const listaSeries = document.getElementById("lista-series");
-  const listaFilmes = document.getElementById("lista-filmes");
-
-  const { data, error } = await senandesDB
-    .from("series_filmes")
-    .select("*")
-    .eq("publicado", true)
-    .order("titulo");
-
-  if (error) {
-    listaSeries.textContent = "Erro ao carregar séries: " + error.message;
-    listaFilmes.textContent = "Erro ao carregar filmes.";
-    console.error(error);
-    return;
+    return card;
   }
 
-  listaSeries.innerHTML = "";
-  listaFilmes.innerHTML = "";
-
- const criarCard = (producao) => {
-  const card = document.createElement("div");
-  card.className = "card-producao";
-
-  if (producao.poster_url) {
-    const imagem = document.createElement("img");
-    imagem.src = producao.poster_url;
-    imagem.alt = "Cartaz de " + producao.titulo;
-    card.appendChild(imagem);
-  }
-
-  const titulo = document.createElement("h3");
-  titulo.textContent = producao.titulo;
-  card.appendChild(titulo);
-
-  const botao = document.createElement("button");
-  botao.textContent = "Ver detalhes";
-
-  botao.addEventListener("click", async () => {
-    const detalhes = document.getElementById("detalhes-producao");
-    const conteudo = document.getElementById("conteudo-detalhes");
-
-    const { data: elencoData, error: elencoError } = await senandesDB
-      .from("elenco")
-      .select("personagem, atriz_id")
-      .eq("producao_id", producao.id);
-    console.log("ELENCO:", elencoData);
-console.log("ERRO DO ELENCO:", elencoError);
-
-    let elencoHTML = "<h3>Elenco</h3>";
-if (elencoError) {
-  elencoHTML += "<p>Erro ao buscar elenco: " + elencoError.message + "</p>";
-}
-    if (!elencoError && elencoData && elencoData.length > 0) {
-      const idsAtrizes = elencoData.map(item => item.atriz_id);
-
-      const { data: atrizesData } = await senandesDB
-        .from("atrizes")
-        .select("id, nome")
-        .in("id", idsAtrizes);
-
-      elencoData.forEach(item => {
-        const atriz = atrizesData?.find(a => a.id === item.atriz_id);
-
-        if (atriz) {
-elencoHTML += `<p><a href="#" onclick="abrirPaginaAtriz('${atriz.id}'); return false;">${atriz.nome}</a> — ${item.personagem || "Personagem não informado"}</p>`;        }
-      });
-    }
-
-    if (elencoHTML === "<h3>Elenco</h3>") {
-      elencoHTML += "<p>Elenco em breve.</p>";
-    }
-
-    conteudo.innerHTML = `
-      <h2>${producao.titulo}</h2>
-      <img src="${producao.poster_url || ""}" alt="Cartaz de ${producao.titulo}" style="width:220px; border-radius:12px;">
-      <p>${producao.sinopse || "Sinopse em breve."}</p>
-      <p>Tipo: ${producao.tipo}</p>
-      <p>Status: ${producao.status || "Não informado"}</p>
-      <p>Data de lançamento: ${producao.data_lancamento || "Não informada"}</p>
-      <p>Episódios: ${producao.total_episodios || "Não informado"}</p>
-      <p>Temporadas: ${producao.total_temporadas || "Não informado"}</p>
-      ${elencoHTML}
-    `;
-
-    detalhes.style.display = "block";
-    document.getElementById("catalogo").style.display = "none";
-    detalhes.scrollIntoView({ behavior: "smooth" });
-  });
-
-  card.appendChild(botao);
-
-  return card;
-};
-  const series = data.filter(p => p.tipo === "serie");
-  const filmes = data.filter(p => p.tipo === "filme");
-
-  series.forEach(p => listaSeries.appendChild(criarCard(p)));
-  filmes.forEach(p => listaFilmes.appendChild(criarCard(p)));
+  series.forEach(item => listaSeries.appendChild(criarCard(item)));
+  filmes.forEach(item => listaFilmes.appendChild(criarCard(item)));
 
   if (series.length === 0) {
-    listaSeries.textContent = "Nenhuma série cadastrada.";
+    listaSeries.textContent = "Nenhuma série publicada ainda.";
   }
 
   if (filmes.length === 0) {
-    listaFilmes.textContent = "Nenhum filme cadastrado.";
+    listaFilmes.textContent = "Nenhum filme publicado ainda.";
   }
 }
+  async function abrirDetalhesProducao(id) {
+  const { data: producao, error } = await senandesDB
+    .from("series_filmes")
+    .select("*")
+    .eq("id", id)
+    .single();
 
-carregarCatalogo();
+  if (error) {
+    alert("Erro ao carregar produção: " + error.message);
+    return;
+  }
+
+  const conteudo = document.getElementById("conteudo-detalhes");
+
+  conteudo.innerHTML = `
+    ${producao.poster_url ? `<img src="${producao.poster_url}" alt="Cartaz de ${producao.titulo}" style="max-width:220px;">` : ""}
+    <h2>${producao.titulo}</h2>
+    <p>${producao.sinopse || "Sinopse em breve."}</p>
+    <p>Tipo: ${producao.tipo === "serie" ? "Série GL" : "Filme GL"}</p>
+    <p>Status: ${producao.status || "Não informado"}</p>
+    <p>Lançamento: ${producao.data_lancamento || "Não informado"}</p>
+    <p>Episódios: ${producao.total_episodios || "Não informado"}</p>
+    <p>Temporadas: ${producao.total_temporadas || "Não informado"}</p>
+    <h3>Elenco</h3>
+    <div id="elenco-detalhes">Carregando elenco...</div>
+  `;
+
+  const { data: elenco, error: erroElenco } = await senandesDB
+    .from("elenco")
+    .select("atriz_id, personagem")
+    .eq("producao_id", id);
+
+  const areaElenco = document.getElementById("elenco-detalhes");
+
+  if (erroElenco || !elenco || elenco.length === 0) {
+    areaElenco.textContent = "Elenco em breve.";
+  } else {
+    const idsAtrizes = elenco.map(item => item.atriz_id);
+
+    const { data: atrizes } = await senandesDB
+      .from("atrizes")
+      .select("id, nome")
+      .in("id", idsAtrizes)
+      .eq("publicado", true);
+
+    areaElenco.innerHTML = "";
+
+    elenco.forEach(item => {
+      const atriz = atrizes?.find(a => a.id === item.atriz_id);
+
+      if (!atriz) return;
+
+      const botao = document.createElement("button");
+      botao.textContent = atriz.nome + " — " + (item.personagem || "Personagem não informado");
+
+      botao.addEventListener("click", () => {
+        abrirPaginaAtriz(atriz.id);
+      });
+
+      areaElenco.appendChild(botao);
+    });
+  }
+
+  document.getElementById("catalogo").style.display = "none";
+  document.getElementById("detalhes-atriz").style.display = "none";
+  document.getElementById("detalhes-producao").style.display = "block";
+
+  document.getElementById("detalhes-producao").scrollIntoView({
+    behavior: "smooth"
+  });
+}
+  carregarCatalogo();
   document.getElementById("voltar-catalogo").addEventListener("click", () => {
   document.getElementById("detalhes-producao").style.display = "none";
   document.getElementById("catalogo").style.display = "block";
@@ -561,12 +580,6 @@ document.getElementById("voltar-detalhes-atriz").addEventListener("click", () =>
     behavior: "smooth"
   });
 });
-});
-  document.getElementById("detalhes-producao").style.display = "none";
-  document.getElementById("catalogo").style.display = "block";
-  document.getElementById("catalogo").scrollIntoView({ behavior: "smooth" });
-});
-
 
 </script>
 
