@@ -130,7 +130,12 @@
       font-size: 13px;
     }
     /* CATÁLOGO SENANDES */
-#lista-producoes {
+.lista-producoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 25px;
+  margin-top: 30px;
+}
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: 25px;
@@ -214,9 +219,15 @@
     Suas séries, filmes e histórias favoritas em um só lugar.
   </p>
 
-  <div id="lista-producoes">
-    <p>Carregando produções...</p>
-  </div>
+<h2>Séries GL</h2>
+<div id="lista-series" class="lista-producoes">
+  <p>Carregando séries...</p>
+</div>
+
+<h2>Filmes GL</h2>
+<div id="lista-filmes" class="lista-producoes">
+  <p>Carregando filmes...</p>
+</div>
 </section>
 
     <section id="categorias" style="margin-top:45px">
@@ -291,8 +302,10 @@ senandesDB
     }
   });
   
+
 async function carregarCatalogo() {
-  const lista = document.getElementById("lista-producoes");
+  const listaSeries = document.getElementById("lista-series");
+  const listaFilmes = document.getElementById("lista-filmes");
 
   const { data, error } = await senandesDB
     .from("series_filmes")
@@ -301,19 +314,16 @@ async function carregarCatalogo() {
     .order("titulo");
 
   if (error) {
-    lista.textContent = "Erro ao carregar o catálogo: " + error.message;
+    listaSeries.textContent = "Erro ao carregar séries: " + error.message;
+    listaFilmes.textContent = "Erro ao carregar filmes.";
     console.error(error);
     return;
   }
 
-  lista.innerHTML = "";
+  listaSeries.innerHTML = "";
+  listaFilmes.innerHTML = "";
 
-  if (!data || data.length === 0) {
-    lista.textContent = "Nenhuma produção cadastrada ainda.";
-    return;
-  }
-
-  data.forEach(producao => {
+  const criarCard = (producao) => {
     const card = document.createElement("div");
     card.className = "card-producao";
 
@@ -321,8 +331,6 @@ async function carregarCatalogo() {
       const imagem = document.createElement("img");
       imagem.src = producao.poster_url;
       imagem.alt = "Cartaz de " + producao.titulo;
-      imagem.style.width = "180px";
-      imagem.style.borderRadius = "10px";
       card.appendChild(imagem);
     }
 
@@ -330,19 +338,30 @@ async function carregarCatalogo() {
     titulo.textContent = producao.titulo;
     card.appendChild(titulo);
 
-    const tipo = document.createElement("p");
-    tipo.textContent = producao.tipo;
-    card.appendChild(tipo);
-
     const sinopse = document.createElement("p");
     sinopse.textContent = producao.sinopse || "Sinopse em breve.";
     card.appendChild(sinopse);
 
-    lista.appendChild(card);
-  });
+    return card;
+  };
+
+  const series = data.filter(p => p.tipo === "serie");
+  const filmes = data.filter(p => p.tipo === "filme");
+
+  series.forEach(p => listaSeries.appendChild(criarCard(p)));
+  filmes.forEach(p => listaFilmes.appendChild(criarCard(p)));
+
+  if (series.length === 0) {
+    listaSeries.textContent = "Nenhuma série cadastrada.";
+  }
+
+  if (filmes.length === 0) {
+    listaFilmes.textContent = "Nenhum filme cadastrado.";
+  }
 }
 
 carregarCatalogo();
+
 
 </script>
 
