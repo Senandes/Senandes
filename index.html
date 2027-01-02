@@ -175,6 +175,51 @@
   font-size: 13px;
   line-height: 1.6;
 }
+    /* PÁGINA INDIVIDUAL DAS ATRIZES */
+
+#detalhes-atriz {
+  background: #10101d;
+  border: 1px solid #35264f;
+  border-radius: 18px;
+  padding: 30px;
+  margin-top: 40px;
+}
+
+#detalhes-atriz h2 {
+  color: #c49aff;
+  font-size: 30px;
+  margin-bottom: 18px;
+}
+
+#detalhes-atriz img {
+  width: 200px;
+  height: 260px;
+  object-fit: cover;
+  border-radius: 15px;
+  border: 2px solid #9b65e8;
+  margin-bottom: 20px;
+}
+
+#detalhes-atriz p {
+  color: #c4bfd0;
+  line-height: 1.8;
+  margin-bottom: 20px;
+}
+
+#detalhes-atriz h3 {
+  color: #d8b4fe;
+  margin: 25px 0 15px;
+}
+
+#voltar-detalhes-atriz {
+  background: #9b65e8;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin-bottom: 25px;
+}
   </style>
 </head>
 
@@ -353,17 +398,33 @@ async function abrirPaginaAtriz(atrizId) {
       .eq("publicado", true);
 
     if (producoes && producoes.length > 0) {
-      producoes.forEach(producao => {
-        const item = document.createElement("p");
-        item.textContent = producao.titulo;
-        filmografia.appendChild(item);
-      });
-    } else {
-      filmografia.textContent = "Nenhuma produção publicada ainda.";
+  filmografia.className = "lista-producoes";
+
+  producoes.forEach(producao => {
+    const card = document.createElement("div");
+    card.className = "card-producao";
+
+    if (producao.poster_url) {
+      const imagem = document.createElement("img");
+      imagem.src = producao.poster_url;
+      imagem.alt = "Cartaz de " + producao.titulo;
+      card.appendChild(imagem);
     }
-  } else {
-    filmografia.textContent = "Filmografia em breve.";
-  }
+
+    const titulo = document.createElement("h3");
+    titulo.textContent = producao.titulo;
+    card.appendChild(titulo);
+
+    const tipo = document.createElement("p");
+    tipo.textContent = producao.tipo === "serie" ? "Série GL" : "Filme GL";
+    card.appendChild(tipo);
+
+    filmografia.appendChild(card);
+  });
+
+} else {
+  filmografia.textContent = "Nenhuma produção publicada ainda.";
+}
 
   document.getElementById("catalogo").style.display = "none";
   document.getElementById("detalhes-producao").style.display = "none";
