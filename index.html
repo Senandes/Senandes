@@ -343,8 +343,36 @@ async function carregarCatalogo() {
     titulo.textContent = producao.titulo;
     card.appendChild(titulo);
     const botao = document.createElement("button");
+    conteudo.innerHTML = `
+    const { data: elencoData, error: elencoError } = await senandesDB
+  .from("elenco")
+  .select("personagem, atriz_id")
+  .eq("producao_id", producao.id);
+
+let elencoHTML = "<h3>Elenco</h3>";
+
+if (!elencoError && elencoData && elencoData.length > 0) {
+  const idsAtrizes = elencoData.map(item => item.atriz_id);
+
+  const { data: atrizesData } = await senandesDB
+    .from("atrizes")
+    .select("id, nome")
+    .in("id", idsAtrizes);
+
+  elencoData.forEach(item => {
+    const atriz = atrizesData?.find(a => a.id === item.atriz_id);
+
+    if (atriz) {
+      elencoHTML += `<p>${atriz.nome} — ${item.personagem || "Personagem não informado"}</p>`;
+    }
+  });
+}
+
+if (elencoHTML === "<h3>Elenco</h3>") {
+  elencoHTML += "<p>Elenco em breve.</p>";
+}
 botao.textContent = "Ver detalhes";
-botao.addEventListener("click", () => {
+botao.addEventListener("click", async () => {
   const detalhes = document.getElementById("detalhes-producao");
   const conteudo = document.getElementById("conteudo-detalhes");
 
@@ -357,7 +385,7 @@ botao.addEventListener("click", () => {
     <p>Data de lançamento: ${producao.data_lancamento || "Não informada"}</p>
     <p>Episódios: ${producao.total_episodios || "Não informado"}</p>
     <p>Temporadas: ${producao.total_temporadas || "Não informado"}</p>
-  `;
+  `;${elencoHTML}
 
   detalhes.style.display = "block";
   document.getElementById("catalogo").style.display = "none";
