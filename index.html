@@ -354,6 +354,8 @@ async function carregarCatalogo() {
       .from("elenco")
       .select("personagem, atriz_id")
       .eq("producao_id", producao.id);
+    console.log("ELENCO:", elencoData);
+console.log("ERRO DO ELENCO:", elencoError);
 
     let elencoHTML = "<h3>Elenco</h3>";
 if (elencoError) {
