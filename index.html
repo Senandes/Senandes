@@ -167,13 +167,16 @@
       </div>
     </section>
 
-    <section id="catalogo">
-      <h2>Explore o universo GL</h2>
-      <p class="subtitle">Suas séries, filmes e histórias favoritas em um só lugar.</p>
-      <div class="empty">
-        Nosso catálogo está sendo preparado. Em breve, novas produções estarão aqui!
-      </div>
-    </section>
+   <section id="catalogo">
+  <h2>Explore o universo GL</h2>
+  <p class="subtitle">
+    Suas séries, filmes e histórias favoritas em um só lugar.
+  </p>
+
+  <div id="lista-producoes">
+    <p>Carregando produções...</p>
+  </div>
+</section>
 
     <section id="categorias" style="margin-top:45px">
       <h2>Categorias</h2>
@@ -246,6 +249,60 @@ senandesDB
       console.log("SENANDES: conexão com o banco confirmada!", data);
     }
   });
+  
+async function carregarCatalogo() {
+  const lista = document.getElementById("lista-producoes");
+
+  const { data, error } = await senandesDB
+    .from("series_filmes")
+    .select("*")
+    .eq("publicado", true)
+    .order("titulo");
+
+  if (error) {
+    lista.textContent = "Erro ao carregar o catálogo: " + error.message;
+    console.error(error);
+    return;
+  }
+
+  lista.innerHTML = "";
+
+  if (!data || data.length === 0) {
+    lista.textContent = "Nenhuma produção cadastrada ainda.";
+    return;
+  }
+
+  data.forEach(producao => {
+    const card = document.createElement("div");
+    card.className = "card-producao";
+
+    if (producao.poster_url) {
+      const imagem = document.createElement("img");
+      imagem.src = producao.poster_url;
+      imagem.alt = "Cartaz de " + producao.titulo;
+      imagem.style.width = "180px";
+      imagem.style.borderRadius = "10px";
+      card.appendChild(imagem);
+    }
+
+    const titulo = document.createElement("h3");
+    titulo.textContent = producao.titulo;
+    card.appendChild(titulo);
+
+    const tipo = document.createElement("p");
+    tipo.textContent = producao.tipo;
+    card.appendChild(tipo);
+
+    const sinopse = document.createElement("p");
+    sinopse.textContent = producao.sinopse || "Sinopse em breve.";
+    card.appendChild(sinopse);
+
+    lista.appendChild(card);
+  });
+}
+
+carregarCatalogo();
+
 </script>
 
 <script>
