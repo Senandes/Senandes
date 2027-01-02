@@ -129,6 +129,47 @@
       border-top: 1px solid #29213f;
       font-size: 13px;
     }
+    /* CATÁLOGO SENANDES */
+#lista-producoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 25px;
+  margin-top: 30px;
+}
+
+.card-producao {
+  background: #171525;
+  border: 1px solid #35264f;
+  border-radius: 14px;
+  padding: 12px;
+  overflow: hidden;
+  transition: transform 0.3s, border-color 0.3s;
+}
+
+.card-producao:hover {
+  transform: translateY(-7px);
+  border-color: #a855f7;
+}
+
+.card-producao img {
+  width: 100% !important;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+}
+
+.card-producao h3 {
+  color: #d8b4fe;
+  margin: 14px 0 8px;
+  font-size: 18px;
+}
+
+.card-producao p {
+  color: #c4bfd0;
+  font-size: 13px;
+  line-height: 1.6;
+}
   </style>
 </head>
 
