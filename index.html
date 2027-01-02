@@ -651,7 +651,41 @@ async function carregarCatalogo() {
     <h3>Elenco</h3>
     <div id="elenco-detalhes">Carregando elenco...</div>
   `;
+<h3>Episódios</h3>
+<div id="lista-episodios">Carregando episódios...</div>
+      const { data: episodios, error: erroEpisodios } = await senandesDB
+    .from("episodios")
+    .select("*")
+    .eq("producao_id", id)
+    .eq("publicado", true)
+    .order("numero", { ascending: true });
 
+  const areaEpisodios = document.getElementById("lista-episodios");
+
+  if (erroEpisodios || !episodios || episodios.length === 0) {
+    areaEpisodios.textContent = "Nenhum episódio publicado ainda.";
+  } else {
+    areaEpisodios.innerHTML = "";
+
+    episodios.forEach(episodio => {
+      const item = document.createElement("div");
+      item.className = "card-episodio";
+      item.style.padding = "15px";
+item.style.marginBottom = "12px";
+item.style.background = "#151525";
+item.style.border = "1px solid #343454";
+item.style.borderRadius = "10px";
+
+      item.innerHTML = `
+        <h4>Episódio ${episodio.numero} — ${episodio.titulo || ""}</h4>
+        <p>${episodio.sinopse || "Sinopse em breve."}</p>
+        <p>Acesso: ${episodio.nivel_acesso}</p>
+        ${episodio.url_externa ? `<a href="${episodio.url_externa}" target="_blank" rel="noopener noreferrer">Assistir na plataforma oficial</a>` : ""}
+      `;
+
+      areaEpisodios.appendChild(item);
+    });
+  }
   const { data: elenco, error: erroElenco } = await senandesDB
     .from("elenco")
     .select("atriz_id, personagem")
