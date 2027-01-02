@@ -367,10 +367,8 @@ async function abrirPaginaAtriz(atrizId) {
     return;
   }
 
-  const { data: elenco } = await senandesDB
-    .from("elenco")
-    .select("producao_id, personagem")
-    .eq("atriz_id", atrizId);
+  const nomesDupla = ["Lingling Kwong", "Orm Kornnaphat"];
+  const nomeAtual = atriz.nome.trim();
 
   const conteudo = document.getElementById("conteudo-detalhes-atriz");
 
@@ -378,34 +376,97 @@ async function abrirPaginaAtriz(atrizId) {
     <h2>${atriz.nome}</h2>
     ${atriz.foto_url ? `<img src="${atriz.foto_url}" alt="${atriz.nome}">` : ""}
     <p>${atriz.biografia || "Biografia em breve."}</p>
-    <h3>Filmografia</h3>
     <div id="filmografia-atriz"></div>
   `;
 
   const filmografia = document.getElementById("filmografia-atriz");
 
-  if (elenco && elenco.length > 0) {
-    const ids = elenco.map(item => item.producao_id);
+  // Verifica se a atriz pertence à dupla Lingling + Orm
+  if (nomesDupla.includes(nomeAtual)) {
+
+    const nomeParceira = nomesDupla.find(nome => nome !== nomeAtual);
+
+    const { data: parceira, error: erroParceira } = await senandesDB
+      .from("atrizes")
+      .select("*")
+      .eq("nome", nomeParceira)
+      .single();
+
+    if (erroParceira || !parceira) {
+      filmografia.textContent = "Erro ao localizar a parceira.";
+      return;
+    }
+
+    const { data: elencoDupla, error: erroElenco } = await senandesDB
+      .from("elenco")
+      .select("producao_id, atriz_id")
+      .in("atriz_id", [atriz.id, parceira.id]);
+
+    if (erroElenco) {
+      filmografia.textContent = "Erro ao carregar elenco.";
+      return;
+    }
+
+    const idsAtuais = new Set(
+      elencoDupla
+        .filter(item => item.atriz_id === atriz.id)
+        .map(item => item.producao_id)
+    );
+
+    const idsParceira = new Set(
+      elencoDupla
+        .filter(item => item.atriz_id === parceira.id)
+        .map(item => item.producao_id)
+    );
+
+    const idsTodas = [...new Set([...idsAtuais, ...idsParceira])];
 
     const { data: producoes, error: erroProducoes } = await senandesDB
       .from("series_filmes")
-      .select("id, titulo, poster_url, tipo, publicado")
-      .in("id", ids)
-      .eq("publicado", true);
+      .select("id, titulo, poster_url, tipo")
+      .in("id", idsTodas)
+      .eq("publicado", true)
+      .order("titulo");
 
     if (erroProducoes) {
-      filmografia.textContent = "Erro ao carregar filmografia.";
-    } else if (producoes && producoes.length > 0) {
-      filmografia.className = "lista-producoes";
+      filmografia.textContent = "Erro ao carregar produções.";
+      return;
+    }
 
-      producoes.forEach(producao => {
+    const emConjunto = producoes.filter(
+      item => idsAtuais.has(item.id) && idsParceira.has(item.id)
+    );
+
+    const somenteAtual = producoes.filter(
+      item => idsAtuais.has(item.id) && !idsParceira.has(item.id)
+    );
+
+    const somenteParceira = producoes.filter(
+      item => idsParceira.has(item.id) && !idsAtuais.has(item.id)
+    );
+
+    function criarSecao(titulo, lista) {
+      const secao = document.createElement("section");
+
+      const subtitulo = document.createElement("h3");
+      subtitulo.textContent = titulo;
+      secao.appendChild(subtitulo);
+
+      const cards = document.createElement("div");
+      cards.className = "lista-producoes";
+
+      if (lista.length === 0) {
+        cards.textContent = "Nenhuma produção publicada ainda.";
+      }
+
+      lista.forEach(producao => {
         const card = document.createElement("div");
         card.className = "card-producao";
         card.style.cursor = "pointer";
 
-card.addEventListener("click", () => {
-  abrirDetalhesProducao(producao.id);
-});
+        card.addEventListener("click", () => {
+          abrirDetalhesProducao(producao.id);
+        });
 
         if (producao.poster_url) {
           const imagem = document.createElement("img");
@@ -414,21 +475,83 @@ card.addEventListener("click", () => {
           card.appendChild(imagem);
         }
 
-        const titulo = document.createElement("h3");
-        titulo.textContent = producao.titulo;
-        card.appendChild(titulo);
+        const nome = document.createElement("h3");
+        nome.textContent = producao.titulo;
+        card.appendChild(nome);
 
         const tipo = document.createElement("p");
         tipo.textContent = producao.tipo === "serie" ? "Série GL" : "Filme GL";
         card.appendChild(tipo);
 
-        filmografia.appendChild(card);
+        cards.appendChild(card);
       });
-    } else {
-      filmografia.textContent = "Nenhuma produção publicada ainda.";
+
+      secao.appendChild(cards);
+      filmografia.appendChild(secao);
     }
+
+    criarSecao("Filmografia em conjunto — Lingling + Orm", emConjunto);
+    criarSecao("Somente " + nomeAtual, somenteAtual);
+    criarSecao("Somente " + nomeParceira, somenteParceira);
+
   } else {
-    filmografia.textContent = "Filmografia em breve.";
+    // Filmografia normal para as demais atrizes
+    const { data: elenco, error: erroElenco } = await senandesDB
+      .from("elenco")
+      .select("producao_id")
+      .eq("atriz_id", atrizId);
+
+    if (erroElenco) {
+      filmografia.textContent = "Erro ao carregar filmografia.";
+      return;
+    }
+
+    const ids = elenco.map(item => item.producao_id);
+
+    const { data: producoes, error: erroProducoes } = await senandesDB
+      .from("series_filmes")
+      .select("id, titulo, poster_url, tipo")
+      .in("id", ids)
+      .eq("publicado", true);
+
+    if (erroProducoes) {
+      filmografia.textContent = "Erro ao carregar filmografia.";
+      return;
+    }
+
+    const secao = document.createElement("section");
+    const titulo = document.createElement("h3");
+    titulo.textContent = "Filmografia";
+    secao.appendChild(titulo);
+
+    const cards = document.createElement("div");
+    cards.className = "lista-producoes";
+
+    producoes.forEach(producao => {
+      const card = document.createElement("div");
+      card.className = "card-producao";
+      card.style.cursor = "pointer";
+
+      card.addEventListener("click", () => {
+        abrirDetalhesProducao(producao.id);
+      });
+
+      if (producao.poster_url) {
+        const imagem = document.createElement("img");
+        imagem.src = producao.poster_url;
+        imagem.alt = "Cartaz de " + producao.titulo;
+        card.appendChild(imagem);
+      }
+
+      const nome = document.createElement("h3");
+      nome.textContent = producao.titulo;
+      card.appendChild(nome);
+
+      cards.appendChild(card);
+    });
+
+    secao.appendChild(cards);
+    filmografia.appendChild(secao);
   }
 
   document.getElementById("catalogo").style.display = "none";
