@@ -230,6 +230,11 @@
 </div>
 </section>
     <section id="detalhes-producao" style="display:none; margin-top:40px;">
+      <section id="detalhes-atriz" style="display:none; margin-top:40px;">
+  <button id="voltar-detalhes-atriz">← Voltar</button>
+
+  <div id="conteudo-detalhes-atriz"></div>
+</section>
   <button id="voltar-catalogo">← Voltar ao catálogo</button>
 
   <div id="conteudo-detalhes"></div>
@@ -307,7 +312,65 @@ senandesDB
     }
   });
   
+async function abrirPaginaAtriz(atrizId) {
+  const { data: atriz, error } = await senandesDB
+    .from("atrizes")
+    .select("*")
+    .eq("id", atrizId)
+    .single();
 
+  if (error) {
+    alert("Erro ao carregar atriz: " + error.message);
+    return;
+  }
+
+  const { data: elenco } = await senandesDB
+    .from("elenco")
+    .select("producao_id, personagem")
+    .eq("atriz_id", atrizId);
+
+  const conteudo = document.getElementById("conteudo-detalhes-atriz");
+
+  conteudo.innerHTML = `
+    <h2>${atriz.nome}</h2>
+    ${atriz.foto_url ? `<img src="${atriz.foto_url}" alt="${atriz.nome}" style="width:180px; border-radius:15px;">` : ""}
+    <p>${atriz.biografia || "Biografia em breve."}</p>
+    <h3>Filmografia</h3>
+    <div id="filmografia-atriz"></div>
+  `;
+
+  const filmografia = document.getElementById("filmografia-atriz");
+
+  if (elenco && elenco.length > 0) {
+    const ids = elenco.map(item => item.producao_id);
+
+    const { data: producoes } = await senandesDB
+      .from("series_filmes")
+      .select("id, titulo, poster_url, tipo, publicado")
+      .in("id", ids)
+      .eq("publicado", true);
+
+    if (producoes && producoes.length > 0) {
+      producoes.forEach(producao => {
+        const item = document.createElement("p");
+        item.textContent = producao.titulo;
+        filmografia.appendChild(item);
+      });
+    } else {
+      filmografia.textContent = "Nenhuma produção publicada ainda.";
+    }
+  } else {
+    filmografia.textContent = "Filmografia em breve.";
+  }
+
+  document.getElementById("catalogo").style.display = "none";
+  document.getElementById("detalhes-producao").style.display = "none";
+  document.getElementById("detalhes-atriz").style.display = "block";
+
+  document.getElementById("detalhes-atriz").scrollIntoView({
+    behavior: "smooth"
+  });
+}
 async function carregarCatalogo() {
   const listaSeries = document.getElementById("lista-series");
   const listaFilmes = document.getElementById("lista-filmes");
@@ -373,8 +436,7 @@ if (elencoError) {
         const atriz = atrizesData?.find(a => a.id === item.atriz_id);
 
         if (atriz) {
-          elencoHTML += `<p>${atriz.nome} — ${item.personagem || "Personagem não informado"}</p>`;
-        }
+elencoHTML += `<p><a href="#" onclick="abrirPaginaAtriz('${atriz.id}'); return false;">${atriz.nome}</a> — ${item.personagem || "Personagem não informado"}</p>`;        }
       });
     }
 
@@ -420,6 +482,14 @@ if (elencoError) {
 
 carregarCatalogo();
   document.getElementById("voltar-catalogo").addEventListener("click", () => {
+    document.getElementById("voltar-detalhes-atriz").addEventListener("click", () => {
+  document.getElementById("detalhes-atriz").style.display = "none";
+  document.getElementById("catalogo").style.display = "block";
+
+  document.getElementById("catalogo").scrollIntoView({
+    behavior: "smooth"
+  });
+});
   document.getElementById("detalhes-producao").style.display = "none";
   document.getElementById("catalogo").style.display = "block";
   document.getElementById("catalogo").scrollIntoView({ behavior: "smooth" });
