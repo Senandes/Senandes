@@ -229,13 +229,15 @@
   <p>Carregando filmes...</p>
 </div>
 </section>
-    <section id="detalhes-producao" style="display:none; margin-top:40px;">
-      <section id="detalhes-atriz" style="display:none; margin-top:40px;">
-  <button id="voltar-detalhes-atriz">← Voltar</button>
+   <section id="detalhes-producao" style="display:none; margin-top:40px;">
+  <button id="voltar-catalogo">← Voltar ao catálogo</button>
+  <div id="conteudo-detalhes"></div>
+</section>
 
+<section id="detalhes-atriz" style="display:none; margin-top:40px;">
+  <button id="voltar-detalhes-atriz">← Voltar</button>
   <div id="conteudo-detalhes-atriz"></div>
 </section>
-  <button id="voltar-catalogo">← Voltar ao catálogo</button>
 
   <div id="conteudo-detalhes"></div>
 </section>
@@ -482,13 +484,22 @@ elencoHTML += `<p><a href="#" onclick="abrirPaginaAtriz('${atriz.id}'); return f
 
 carregarCatalogo();
   document.getElementById("voltar-catalogo").addEventListener("click", () => {
-    document.getElementById("voltar-detalhes-atriz").addEventListener("click", () => {
+  document.getElementById("detalhes-producao").style.display = "none";
+  document.getElementById("catalogo").style.display = "block";
+
+  document.getElementById("catalogo").scrollIntoView({
+    behavior: "smooth"
+  });
+});
+
+document.getElementById("voltar-detalhes-atriz").addEventListener("click", () => {
   document.getElementById("detalhes-atriz").style.display = "none";
   document.getElementById("catalogo").style.display = "block";
 
   document.getElementById("catalogo").scrollIntoView({
     behavior: "smooth"
   });
+});
 });
   document.getElementById("detalhes-producao").style.display = "none";
   document.getElementById("catalogo").style.display = "block";
