@@ -328,76 +328,77 @@ async function carregarCatalogo() {
   listaSeries.innerHTML = "";
   listaFilmes.innerHTML = "";
 
-  const criarCard = (producao) => {
-    const card = document.createElement("div");
-    card.className = "card-producao";
+ const criarCard = (producao) => {
+  const card = document.createElement("div");
+  card.className = "card-producao";
 
-    if (producao.poster_url) {
-      const imagem = document.createElement("img");
-      imagem.src = producao.poster_url;
-      imagem.alt = "Cartaz de " + producao.titulo;
-      card.appendChild(imagem);
-    }
+  if (producao.poster_url) {
+    const imagem = document.createElement("img");
+    imagem.src = producao.poster_url;
+    imagem.alt = "Cartaz de " + producao.titulo;
+    card.appendChild(imagem);
+  }
 
-    const titulo = document.createElement("h3");
-    titulo.textContent = producao.titulo;
-    card.appendChild(titulo);
-    const botao = document.createElement("button");
-    conteudo.innerHTML = `
+  const titulo = document.createElement("h3");
+  titulo.textContent = producao.titulo;
+  card.appendChild(titulo);
+
+  const botao = document.createElement("button");
+  botao.textContent = "Ver detalhes";
+
+  botao.addEventListener("click", async () => {
+    const detalhes = document.getElementById("detalhes-producao");
+    const conteudo = document.getElementById("conteudo-detalhes");
+
     const { data: elencoData, error: elencoError } = await senandesDB
-  .from("elenco")
-  .select("personagem, atriz_id")
-  .eq("producao_id", producao.id);
+      .from("elenco")
+      .select("personagem, atriz_id")
+      .eq("producao_id", producao.id);
 
-let elencoHTML = "<h3>Elenco</h3>";
+    let elencoHTML = "<h3>Elenco</h3>";
 
-if (!elencoError && elencoData && elencoData.length > 0) {
-  const idsAtrizes = elencoData.map(item => item.atriz_id);
+    if (!elencoError && elencoData && elencoData.length > 0) {
+      const idsAtrizes = elencoData.map(item => item.atriz_id);
 
-  const { data: atrizesData } = await senandesDB
-    .from("atrizes")
-    .select("id, nome")
-    .in("id", idsAtrizes);
+      const { data: atrizesData } = await senandesDB
+        .from("atrizes")
+        .select("id, nome")
+        .in("id", idsAtrizes);
 
-  elencoData.forEach(item => {
-    const atriz = atrizesData?.find(a => a.id === item.atriz_id);
+      elencoData.forEach(item => {
+        const atriz = atrizesData?.find(a => a.id === item.atriz_id);
 
-    if (atriz) {
-      elencoHTML += `<p>${atriz.nome} — ${item.personagem || "Personagem não informado"}</p>`;
+        if (atriz) {
+          elencoHTML += `<p>${atriz.nome} — ${item.personagem || "Personagem não informado"}</p>`;
+        }
+      });
     }
+
+    if (elencoHTML === "<h3>Elenco</h3>") {
+      elencoHTML += "<p>Elenco em breve.</p>";
+    }
+
+    conteudo.innerHTML = `
+      <h2>${producao.titulo}</h2>
+      <img src="${producao.poster_url || ""}" alt="Cartaz de ${producao.titulo}" style="width:220px; border-radius:12px;">
+      <p>${producao.sinopse || "Sinopse em breve."}</p>
+      <p>Tipo: ${producao.tipo}</p>
+      <p>Status: ${producao.status || "Não informado"}</p>
+      <p>Data de lançamento: ${producao.data_lancamento || "Não informada"}</p>
+      <p>Episódios: ${producao.total_episodios || "Não informado"}</p>
+      <p>Temporadas: ${producao.total_temporadas || "Não informado"}</p>
+      ${elencoHTML}
+    `;
+
+    detalhes.style.display = "block";
+    document.getElementById("catalogo").style.display = "none";
+    detalhes.scrollIntoView({ behavior: "smooth" });
   });
-}
 
-if (elencoHTML === "<h3>Elenco</h3>") {
-  elencoHTML += "<p>Elenco em breve.</p>";
-}
-botao.textContent = "Ver detalhes";
-botao.addEventListener("click", async () => {
-  const detalhes = document.getElementById("detalhes-producao");
-  const conteudo = document.getElementById("conteudo-detalhes");
+  card.appendChild(botao);
 
-  conteudo.innerHTML = `
-    <h2>${producao.titulo}</h2>
-    <img src="${producao.poster_url || ""}" alt="Cartaz de ${producao.titulo}" style="width:220px; border-radius:12px;">
-    <p>${producao.sinopse || "Sinopse em breve."}</p>
-    <p>Tipo: ${producao.tipo}</p>
-    <p>Status: ${producao.status || "Não informado"}</p>
-    <p>Data de lançamento: ${producao.data_lancamento || "Não informada"}</p>
-    <p>Episódios: ${producao.total_episodios || "Não informado"}</p>
-    <p>Temporadas: ${producao.total_temporadas || "Não informado"}</p>
-  `;${elencoHTML}
-
-  detalhes.style.display = "block";
-  document.getElementById("catalogo").style.display = "none";
-  detalhes.scrollIntoView({ behavior: "smooth" });
-});
-card.appendChild(botao);
-
-    const sinopse = document.createElement("p");
-    sinopse.textContent = producao.sinopse || "Sinopse em breve.";
-    card.appendChild(sinopse);
-
-    return card;
+  return card;
+};
   };
 
   const series = data.filter(p => p.tipo === "serie");
