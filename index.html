@@ -648,11 +648,12 @@ async function carregarCatalogo() {
     <p>Lançamento: ${producao.data_lancamento || "Não informado"}</p>
     <p>Episódios: ${producao.total_episodios || "Não informado"}</p>
     <p>Temporadas: ${producao.total_temporadas || "Não informado"}</p>
-    <h3>Elenco</h3>
+       <h3>Elenco</h3>
     <div id="elenco-detalhes">Carregando elenco...</div>
+
+    <h3>Episódios</h3>
+    <div id="lista-episodios">Carregando episódios...</div>
   `;
-<h3>Episódios</h3>
-<div id="lista-episodios">Carregando episódios...</div>
       const { data: episodios, error: erroEpisodios } = await senandesDB
     .from("episodios")
     .select("*")
