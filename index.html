@@ -337,6 +337,12 @@ async function carregarCatalogo() {
     const titulo = document.createElement("h3");
     titulo.textContent = producao.titulo;
     card.appendChild(titulo);
+    const botao = document.createElement("button");
+botao.textContent = "Ver detalhes";
+botao.addEventListener("click", () => {
+  alert("Em breve: página completa de " + producao.titulo);
+});
+card.appendChild(botao);
 
     const sinopse = document.createElement("p");
     sinopse.textContent = producao.sinopse || "Sinopse em breve.";
