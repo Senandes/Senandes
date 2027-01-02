@@ -367,9 +367,19 @@ async function abrirPaginaAtriz(atrizId) {
     return;
   }
 
-  const nomesDupla = ["Lingling Kwong", "Orm Kornnaphat"];
-  const nomeAtual = atriz.nome.trim();
+ const nomeAtual = atriz.nome.trim();
 
+const { data: registroDupla, error: erroDupla } = await senandesDB
+  .from("duplas")
+  .select("atriz_1_id, atriz_2_id")
+  .or(`atriz_1_id.eq.${atrizId},atriz_2_id.eq.${atrizId}`)
+  .maybeSingle();
+
+const parceiraId = registroDupla
+  ? (registroDupla.atriz_1_id === atrizId
+      ? registroDupla.atriz_2_id
+      : registroDupla.atriz_1_id)
+  : null;
   const conteudo = document.getElementById("conteudo-detalhes-atriz");
 
   conteudo.innerHTML = `
@@ -382,15 +392,12 @@ async function abrirPaginaAtriz(atrizId) {
   const filmografia = document.getElementById("filmografia-atriz");
 
   // Verifica se a atriz pertence à dupla Lingling + Orm
-  if (nomesDupla.includes(nomeAtual)) {
-
-    const nomeParceira = nomesDupla.find(nome => nome !== nomeAtual);
-
-    const { data: parceira, error: erroParceira } = await senandesDB
-      .from("atrizes")
-      .select("*")
-      .eq("nome", nomeParceira)
-      .single();
+if (parceiraId) {
+   const { data: parceira, error: erroParceira } = await senandesDB
+  .from("atrizes")
+  .select("*")
+  .eq("id", parceiraId)
+  .single();
 
     if (erroParceira || !parceira) {
       filmografia.textContent = "Erro ao localizar a parceira.";
@@ -490,8 +497,7 @@ async function abrirPaginaAtriz(atrizId) {
       filmografia.appendChild(secao);
     }
 
-    criarSecao("Filmografia em conjunto — Lingling + Orm", emConjunto);
-    criarSecao("Somente " + nomeAtual, somenteAtual);
+criarSecao("Filmografia em conjunto — " + atriz.nome + " + " + parceira.nome, emConjunto);    criarSecao("Somente " + nomeAtual, somenteAtual);
     criarSecao("Somente " + nomeParceira, somenteParceira);
 
   } else {
