@@ -401,6 +401,11 @@ async function abrirPaginaAtriz(atrizId) {
       producoes.forEach(producao => {
         const card = document.createElement("div");
         card.className = "card-producao";
+        card.style.cursor = "pointer";
+
+card.addEventListener("click", () => {
+  abrirDetalhesProducao(producao.id);
+});
 
         if (producao.poster_url) {
           const imagem = document.createElement("img");
